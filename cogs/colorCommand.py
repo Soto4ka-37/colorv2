@@ -233,7 +233,7 @@ async def changeColor(ui: UniversalUiMessage, member: disnake.Member, color: Col
     
     # Создаём новую роль
     new_role = await generateRole(member, color)
-    
+
     # Перемещаем роль
     warnings = await moveRole(member, new_role)
 

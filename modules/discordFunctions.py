@@ -1,4 +1,5 @@
 import disnake
+import traceback
 from modules.colorFunctions import Color
 from modules.database import colorTable
 from disnake.ext import commands
@@ -55,36 +56,59 @@ async def removeUserRoles(guild: disnake.Guild, user_id: int) -> list[int]:
     await colorTable.removeUser(guild.id, user_id)
     return not_removed
     
-async def moveRole(member: disnake.Member, role: disnake.Role) -> list[str]:
-    '''Перемещает роль на уровень пользователя или максимально возможный, возвращает список предупреждений'''
-    bot_member = member.guild.me
+async def moveRole(member: disnake.Member, role: disnake.Role, _limit: int = 1) -> list[str]:
+    '''Перемещает роль на уровень пользователя или максимально возможный, возвращает список предупреждений'''    
     warnings: list[str] = []
+    guild = member.guild
+    me = guild.me
+    if _limit > 3:
+        return ['За три попытки не удалось поместить роль на нужную позицию.']
 
-    if member.top_role.is_default():
-        return []
+    max_pos = me.top_role.position - 1
+    if max_pos <= 0: 
+        warnings.append(f"Недостаточно прав. Невозможно перемещать роли. Проверьте, переместите роль бота ({me.top_role.mention}) выше ролей пользователей которые должны менять цвет.")
+        return warnings
 
-    need_pos = member.top_role.position
-    max_pos = bot_member.top_role.position - 1
+    target_pos = member.top_role.position + 1
 
-    if role.position == need_pos or role.position == max_pos:
-        return []
+    # warnings.append(f'DEBUG: {max_pos=} {target_pos=} {member.top_role.position=}, {me.top_role.position=}')
 
-    if role.position > max_pos:
-        return ["Недостаточно прав. Роль бота ниже роли цвета, бот не может её переместить."]
-
-    if need_pos > max_pos:
-        pos = max_pos
+    if target_pos > max_pos:
+        target_pos = max_pos
         warnings.append(
-            f"Недостаточно прав. Роль бота ниже верхней роли пользователя ({member.top_role.mention}), "
-            "цвет был установлен на максимально возможный уровень."
+            f"Недостаточно прав. Роль бота ниже роли пользователя ({member.top_role.mention}), "
+            "установлен максимально возможный уровень."
         )
-    else:
-        pos = need_pos
+
+    if role.position == target_pos:
+        return warnings
+
+    if role.position >= me.top_role.position:
+        warnings.append("Недостаточно прав. Роль бота ниже или равна изменяемой роли.")
+        return warnings
+
+    # warnings.append(f'DEBUG: Ожидаемая позиция: {target_pos}')
 
     try:
-        await role.edit(position=pos, reason='Перемещение на уровень пользователя или максимально возможный')
+        await role.edit(
+            position=target_pos,
+        )
+
+        # Проверка на ошибки
+        try:
+            role = await guild.fetch_role(role.id)
+            # warnings.append(f'DEBUG: Итоговая позиция: {role.position}')
+            # Повторная попытка
+            if role.position != target_pos:
+                return await moveRole(member, role, _limit+1)
+        except:
+            pass
+
     except disnake.Forbidden:
-        return ["Недостаточно прав для изменения позиции роли."]
+        warnings.append("Недостаточно прав для изменения позиции роли.") 
+        return warnings
+    except disnake.HTTPException:
+        warnings.append(f"Ошибка Discord API при изменении позиции роли.\n```py\n{traceback.format_exc()}```")
+        return warnings
 
     return warnings
-

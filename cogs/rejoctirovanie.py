@@ -83,7 +83,60 @@ class Config():
         self.save()
     def isAnecdotAtDay(self):
         return self._cfg.get('last_anecdot') == self._getDataString()
-    
+
+import json
+import disnake
+
+
+class MarkusAnalytics:
+    def __init__(self) -> None:
+        self._file = 'markus.json'
+        self._cfg: dict = {}
+
+    def load(self):
+        try:
+            with open(self._file, 'r', encoding='utf-8') as f:
+                self._cfg = json.load(f)
+
+        except FileNotFoundError:
+            self._cfg = {
+                'author': 1249487197334278218,
+                'data': []
+            }
+
+            self.save()
+
+    def save(self):
+        with open(self._file, 'w', encoding='utf-8') as f:
+            json.dump(self._cfg, f, indent=4, ensure_ascii=False)
+
+    def tryAdd(self, message: disnake.Message):
+        if message.author.id != self._cfg.get('author'):
+            return
+
+        text = message.content.strip()
+
+        # Фильтрация
+        if not (
+            80 <= len(text) <= 250
+            and '\n' not in text
+            and len(text.split()) >= 6
+            and 'http://' not in text
+            and 'https://' not in text
+            and not text.startswith(('!', '/', '.', '?'))
+        ):
+            return
+
+        # Защита от дублей
+        if text in self._cfg['data']:
+            return
+
+        self._cfg['data'].append(text)
+        self.save()
+
+markus_analitics = MarkusAnalytics()
+markus_analitics.load()
+
 cfg_rj = Config()
 cfg_rj.load()
 
@@ -119,6 +172,7 @@ class AnekdotEveryDay():
             tomorrow = (now + datetime.timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
             next = (tomorrow - now).total_seconds()
             await asyncio.sleep(next)
+
         while True:
             for channel_id in cfg_rj.getAnekdotChannels():
                 try:
@@ -209,7 +263,6 @@ class MessageAction(BaseAction):
                 await message.channel.send(self.message)
         else:
             raise TypeError('MessageAction может быть активирован только на объекте Message')
-        
 class ReactionAction(BaseAction):
     '''Дейсвтие добавления реакции'''
     def __init__(self, reaction: str):
@@ -347,8 +400,13 @@ class RejactirovanieCog(commands.Cog):
         trigger.addAction(MessageAction('Режактирование головного мозга'), 1)
         em.addEvent(trigger)
 
-        trigger = TriggerEvent('рдк')
-        trigger.addAction(MessageAction('<@511936410551451668> кОгДа рДк? 😏'))
+        trigger = RandomTriggerEvent('рдк')
+        trigger.addAction(MessageAction('<@511936410551451668> кОгДа рДк? 😏'), 1)
+        trigger.addAction(MessageAction('<@1249487197334278218> кОгДа рДк? 😏'), 1)
+        trigger.addAction(MessageAction('<@1457106802935074957> кОгДа рДк? 😏'), 1)
+        trigger.addAction(MessageAction('<@1276556858613694476> кОгДа рДк? 😏'), 1)
+        trigger.addAction(MessageAction('<@991098739420704768> кОгДа рДк? 😏'), 1)
+
         em.addEvent(trigger)
 
         trigger = TriggerEvent('роблокс')
@@ -428,6 +486,10 @@ class RejactirovanieCog(commands.Cog):
         em.addEvent(event, 1)
         
         event = Event()
+        event.addAction(MessageAction("<:burnUA:1482492215887397017>"))
+        em.addEvent(event, 1)
+
+        event = Event()
         event.addAction(MessageAction('усрiсь'))
         em.addEvent(event, 1)
         
@@ -492,6 +554,7 @@ class RejactirovanieCog(commands.Cog):
         if message.author.bot:
             return
         
+        markus_analitics.tryAdd(message)
         if message.guild.id in cfg_rj.getGuilds():
             await self.em.randomCallback(message)
             await self.em.checkTriggers(message)
@@ -507,17 +570,17 @@ class RejactirovanieCog(commands.Cog):
             
         embed = disnake.Embed(
             description=(
-                f"**{emoji.GEAR} Ченджлог v2.3.9**\n"
-                "- Переработан конфиг режактирования\n"
-                "- Переработан модуль сообщений в случайный момент\n"
-                "- Перераспределены шансы случшайных сообщений\n"
-                "- Добавлен перевод неправильной раскладки `!даун`"
+                f"**{emoji.GEAR} Ченджлог v2.3.11**\n"
+                "- Добавлен сбор аналитики для *будущего прикола*\n"
+                "- Исправлена ошибка в событии <:burnUA:1482492215887397017\n"
+                "- Исправлены случайные упоминания аккаунтов маркуса на \"рдк\""
             ),
             color=cfg.MAIN_COLOR
         )
         
         await channel.send(embed=embed)
         
+    # смирикопокалипсикс на сервере
     @commands.is_owner()
     @commands.command('смирк')
     async def smirk(self, ctx: commands.Context):
@@ -532,8 +595,9 @@ class RejactirovanieCog(commands.Cog):
             embed=disnake.Embed(description=f'{emoji.CROSS} СМИРКОПОКАЛИПСИКС ДЕАКТИВИРОВАН', color=cfg.MAIN_COLOR)
         )
         
+    # Сообщения в случайный момент в чате вкл выкл
     @commands.is_owner()
-    @commands.command('сообщения')
+    @commands.command('спам') # сука я забываю команрду поэтому спам мне лень делать !хелп для режактирования
     async def random_messages(self, ctx: commands.Context):
         if ctx.channel.id not in cfg_rj.getRandomMessages():
             cfg_rj.addRandomMessage(ctx.channel.id)
@@ -546,6 +610,7 @@ class RejactirovanieCog(commands.Cog):
             embed=disnake.Embed(description=f'{emoji.CROSS} прекращаю спам =(', color=cfg.MAIN_COLOR)
         )
         
+    # Делаект сервер режактированием
     @commands.is_owner()
     @commands.command('режактирование')
     async def rejactirovanie(self, ctx: commands.Context):
@@ -559,6 +624,8 @@ class RejactirovanieCog(commands.Cog):
         await ctx.send(
             embed=disnake.Embed(description=f'{emoji.CROSS} РЕЖОКТИРОВАНИЕ ДЕАКТИВИРОВАНО', color=cfg.MAIN_COLOR)
         )
+    
+    # Ставит чат для анекдотов
     @commands.is_owner()
     @commands.command('анекдоты')
     async def anecdot_channel(self, ctx: commands.Context):
@@ -572,6 +639,8 @@ class RejactirovanieCog(commands.Cog):
         await ctx.send(
             embed=disnake.Embed(description=f'{emoji.CROSS} Ежедневные анекдоты отключены в этом канале', color=cfg.MAIN_COLOR)
         )
+    
+    # Переводит с языка неправильной раскладки
     @commands.command('даун')
     async def translate_layout(self, ctx: commands.Context, *, text: str = None):
         def fix_layout(source_text: str) -> str:
@@ -586,6 +655,8 @@ class RejactirovanieCog(commands.Cog):
                 return await ctx.reply('Ты даун. Ответь на сообщение или добавь текст. Мне чо переводить?')
             original = await ctx.channel.fetch_message(ctx.message.reference.message_id)
             text = original.content
+            if text == "":
+                return await ctx.reply('Иди нахуй')
             await original.reply(fix_layout(text))
         else:
             await ctx.reply(fix_layout(text))
