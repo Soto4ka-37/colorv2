@@ -1,6 +1,6 @@
 import os
 import json
-from modules.colorFunctions import Color
+from modules.color import Color
 
 DEFAULT_CONFIG = {
     "MAIN_COLOR": "#ffffff",
@@ -39,5 +39,3 @@ class Config:
         self.DB_PATH = self._data.get("DB_PATH", "db.sqlite")
         self.OWNER = self._data.get("OWNER", None)
         self.__token = self._data.get("TOKEN")
-
-cfg = Config('config.json')

@@ -1,9 +1,10 @@
 import disnake
 from datetime import datetime
 from disnake.ext import commands
-from exceptions import ColorFormateException, DownloadAvatarException
+from cogs.colors.images import DownloadAvatarException
+from modules.color import ColorFormateException
 from modules.config import cfg
-from modules.emojis import emoji
+from modules.config import emoji
 class Errors(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -52,9 +53,7 @@ class Errors(commands.Cog):
             color=cfg.ERROR_COLOR
         )
 
-        # ------------------------
         # Определяем, что за объект target
-        # ------------------------
         try:
             if isinstance(target, disnake.Interaction):
                 # Интеракция

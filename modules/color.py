@@ -2,9 +2,8 @@ import disnake
 import random
 import numpy as np
 
-from exceptions import ColorFormateException
 from matplotlib import colors
-from modules.otherFunctions import runBlocking
+from modules.runBlocking import runBlocking
 
 XKCD_NAMES = np.array(list(colors.XKCD_COLORS.keys()))
 XKCD_HEX = list(colors.XKCD_COLORS.values())
@@ -15,6 +14,9 @@ def hexToRgbNp(hex_color: str) -> np.ndarray:
     return np.array([int(hex_color[i:i+2], 16) for i in (0, 2, 4)], dtype=np.int16)
 
 XKCD_RGB = np.array([hexToRgbNp(h) for h in XKCD_HEX], dtype=np.int16)
+
+class ColorFormateException(Exception):
+    pass
 
 class Color:
     def __init__(self, hex_color: str | None):

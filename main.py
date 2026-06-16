@@ -5,6 +5,7 @@ from modules.database import db
 from disnake.ext import commands
 import disnake
 import asyncio
+import os
 
 intents = disnake.Intents.none()
 intents.guild_messages = True
@@ -16,26 +17,34 @@ bot = commands.Bot(command_prefix='!', intents=intents, owner_id=cfg.OWNER, help
 
 async def prepare():
     """Подготовка перед запуском бота"""
-    # Инициализация базы данных
     await db.init()
-    # Загрузка модулей
     bot.i18n.load('locale')
-    bot.load_extensions('cogs')
+
+    # Загрузка модулей с поддержкой пакетов (Папка с __init__)
+    for item in os.listdir("cogs"):
+        if item.startswith("__"): # игнор кеша
+            continue
+            
+        if os.path.isdir(f"cogs/{item}"):
+            bot.load_extension(f"cogs.{item}")
+            
+        elif item.endswith(".py"):
+            bot.load_extension(f"cogs.{item[:-3]}")
+
     bot.load_extension('jishaku')
     
 async def shutdown():
     """Корректное завершение"""
     print('Завершение работы')
-    # Закрываем соединение с БД
     await db.close()
 
 if __name__ == "__main__":
     try:
-        # Сначала подготовка
+        # Подготавливаемся к запуску
         asyncio.run(prepare())
-        # Подключение к дискорду
+        # Запуск
         bot.run(cfg.get_token())
         
     finally:
-        # Правильно завершаем работу
+        # Правильно завершаем работу бота
         asyncio.run(shutdown())

@@ -7,8 +7,8 @@ from disnake.ext import commands
 from typing import Literal, Self
 
 from modules.config import cfg
-from modules.emojis import emoji
-from modules.colorFunctions import Color
+from modules.config import emoji
+from modules.color import Color
 
 # !!! Класс для работы с сообщениями !!!
 class UniversalUiMessage():
@@ -223,85 +223,6 @@ class ConfirmView(disnake.ui.View):
         self._event.set()
         self.stop()
         await inter.response.defer()
-
-class ColorChoiseView(disnake.ui.View):
-    def __init__(self, ui: UniversalUiMessage, colors: list[Color]):
-        super().__init__(timeout=60)
-        self.ui = ui
-        self.value: Color | None | Literal[False] = None
-        self._event = asyncio.Event()
-        self.colors = colors
-        
-    async def wait(self) -> Color | None:
-        """Асинхронно ждём нажатия кнопки или таймаут."""
-        await self._event.wait()
-        return self.value
-    
-    async def on_timeout(self):
-        """Вызывается, когда View устарела."""
-        self.value = None
-        self._event.set()
-        self.stop()
-
-        
-    @disnake.ui.button(label="1", style=disnake.ButtonStyle.blurple)
-    async def color1(self, button: disnake.ui.Button, inter: disnake.Interaction):
-        if inter.author.id != self.ui.owner.id:
-            await sendNotYour(self.ui, inter)
-
-        self.value = self.colors[0]
-        self._event.set()
-        self.stop()
-        await inter.response.defer()
-
-    @disnake.ui.button(label="2", style=disnake.ButtonStyle.blurple)
-    async def color2(self, button: disnake.ui.Button, inter: disnake.Interaction):
-        if inter.author.id != self.ui.owner.id:
-            await sendNotYour(self.ui, inter)
-
-        self.value = self.colors[1]
-        self._event.set()
-        self.stop()
-        await inter.response.defer()
-
-    @disnake.ui.button(label="3", style=disnake.ButtonStyle.blurple)
-    async def color3(self, button: disnake.ui.Button, inter: disnake.Interaction):
-        if inter.author.id != self.ui.owner.id:
-            await sendNotYour(self.ui, inter)
-
-        self.value = self.colors[2]
-        self._event.set()
-        self.stop()
-        await inter.response.defer()
-
-    @disnake.ui.button(label="4", style=disnake.ButtonStyle.blurple)
-    async def color4(self, button: disnake.ui.Button, inter: disnake.Interaction):
-        if inter.author.id != self.ui.owner.id:
-            await sendNotYour(self.ui, inter)
-
-        self.value = self.colors[3]
-        self._event.set()
-        self.stop()
-        await inter.response.defer()
-
-    @disnake.ui.button(label="5", style=disnake.ButtonStyle.blurple)
-    async def color5(self, button: disnake.ui.Button, inter: disnake.Interaction):
-        if inter.author.id != self.ui.owner.id:
-            await sendNotYour(self.ui, inter)
-
-        self.value = self.colors[4]
-        self._event.set()
-        self.stop()
-        await inter.response.defer()
-
-    @disnake.ui.button(emoji=emoji.CROSS, label="Отмена", style=disnake.ButtonStyle.red)
-    async def cancel(self, button: disnake.ui.Button, inter: disnake.Interaction):
-        if inter.author.id != self.ui.owner.id:
-            await sendNotYour(self.ui, inter)
-
-        self.value = False
-        self._event.set()
-        self.stop()
     
 # !!! Кулдауны !!!
     

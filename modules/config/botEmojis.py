@@ -58,5 +58,3 @@ class Emojis:
         self.HAMMER: str = self._data.get('HAMMER', '')
         self.SHIELD: str = self._data.get('SHIELD', '')
         self.CHAT: str = self._data.get('CHAT', '')
-
-emoji = Emojis('emojis.json')

@@ -1,7 +1,7 @@
 import disnake
 from disnake.ext import commands
 from modules.config import cfg
-from modules.emojis import emoji
+from modules.config import emoji
 
 JOIN_EMBED = disnake.Embed(
     description=(
@@ -47,11 +47,11 @@ class JoinMessage(commands.Cog):
                     continue
                 
 
-    @commands.command('send-wlcm')
-    async def test(self, ctx: commands.Context):
-        channel = ctx.channel
-        await channel.send(embed=JOIN_EMBED)
-        return
+    # @commands.command('send-wlcm')
+    # async def test(self, ctx: commands.Context):
+    #     channel = ctx.channel
+    #     await channel.send(embed=JOIN_EMBED)
+    #     return
             
 def setup(bot):
     bot.add_cog(JoinMessage(bot))
