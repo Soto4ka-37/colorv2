@@ -169,7 +169,11 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
             ), color=cfg.MAIN_COLOR))
         elif hex_color in ['случайный', 'рандом', 'random']:
             color = randomColor()
-            if not await acceptColor(ui, member, color): return await sendCancel(ui)
+            dialogResult = await acceptColor(ui, member, color)
+            if dialogResult is None:
+                return await sendTimeout(ui)
+            elif dialogResult is False:
+                return await sendCancel(ui)
         elif hex_color in ['аватар', 'avatar', 'аватарка']:
             await ui.edit(embed=disnake.Embed(description=f'{emoji.LOADING} Изучаю цвета...', color=cfg.MAIN_COLOR))
             colors = await getDominantColors(member, 5)
@@ -180,8 +184,12 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
             color = db_color.color
         else:
             color = Color(hex_color)
-            if not await acceptColor(ui, member, color): return await sendCancel(ui)
-
+            dialogResult = await acceptColor(ui, member, color)
+            if dialogResult is None:
+                return await sendTimeout(ui)
+            elif dialogResult is False:
+                return await sendCancel(ui)
+                
         if not color: return
         
         cdwn = cd.check(ui.owner.id, cd.t.COLOR, 10)
