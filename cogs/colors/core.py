@@ -178,6 +178,12 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
             await ui.edit(embed=disnake.Embed(description=f'{emoji.LOADING} Изучаю цвета...', color=cfg.MAIN_COLOR))
             colors = await getDominantColors(member, 5)
             color = await choiseAndAcceptColor(ui, ctx.author, colors)
+            
+            if color is None:
+                return await sendTimeout(ui)
+            elif color is False:
+                return await sendCancel(ui)
+
         elif hex_color in ['починить', 'repair']:
             db_color = await colorTable.getLastByUser(ui.guild.id, member.id)
             if not db_color: return await ui.edit(disnake.Embed(description="У вас нет цвета! Установить вы его можете командой </color create:1327037046778364026> или `!цвет`.", color=cfg.ERROR_COLOR))
@@ -189,7 +195,7 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
                 return await sendTimeout(ui)
             elif dialogResult is False:
                 return await sendCancel(ui)
-                
+
         if not color: return
         
         cdwn = cd.check(ui.owner.id, cd.t.COLOR, 10)
