@@ -17,7 +17,7 @@
 1. Клонируем репозиторий `git clone https://github.com/Soto4ka-37/colorv2.git`
 2. Создаём виртуальную среду `python3 -m venv venv`
 3. Активируем виртуальную среду `source venv/bin/activate`
-4. Устанавливаем зависимости `pip3 install -r requirements.txt
+4. Устанавливаем зависимости `pip3 install -r requirements.txt`
 5. Создаём файл `config.json` в корневом каталоге, указав токен [вашего бота](https://discord.com/developers/applications/) (Должен быть включен Message Content Intent)
 ```json
 {
