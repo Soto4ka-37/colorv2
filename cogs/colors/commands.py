@@ -45,7 +45,7 @@ class ColorCommandsCog(commands.Cog):
             default=None,
         )
     ):
-        await processColorUniversal(inter, hex_color, member)
+        await processColorUniversal(self.bot, inter, hex_color, member)
 
     # Помощь
     @color_inter.sub_command(
@@ -56,7 +56,7 @@ class ColorCommandsCog(commands.Cog):
         self,
         inter: disnake.ApplicationCommandInteraction,
     ):
-        await processColorUniversal(inter, 'help', inter.author)
+        await processColorUniversal(self.bot, inter, 'help', inter.author)
     # Случайный цвет
     @color_inter.sub_command(
         name=disnake.Localized('random', key='RANDOM_NAME'),
@@ -71,7 +71,7 @@ class ColorCommandsCog(commands.Cog):
             default=None,
         )
     ):
-        await processColorUniversal(inter, 'random', member)
+        await processColorUniversal(self.bot, inter, 'random', member)
 
     # Цвет по аватарке
     @color_inter.sub_command(
@@ -87,7 +87,7 @@ class ColorCommandsCog(commands.Cog):
             default=None,
         )
     ):
-        await processColorUniversal(inter, 'avatar', member)
+        await processColorUniversal(self.bot, inter, 'avatar', member)
 
     # Цвет по аватарке
     @color_inter.sub_command(
@@ -103,7 +103,7 @@ class ColorCommandsCog(commands.Cog):
             default=None,
         )
     ):
-        await processColorUniversal(inter, 'repair', member)
+        await processColorUniversal(self.bot, inter, 'repair', member)
         
     # Сброс цвета
     @color_inter.sub_command(
@@ -118,7 +118,7 @@ class ColorCommandsCog(commands.Cog):
             description="Пользователь, которому сбросить цвет (по умолчанию вы)",
             default=None,
         )    ):
-        await processColorUniversal(inter, 'reset', member)
+        await processColorUniversal(self.bot, inter, 'reset', member)
         
     @commands.guild_only()
     @commands.user_command(name='Скопировать цвет участника')
