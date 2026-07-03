@@ -17,8 +17,7 @@ class Config():
             with open(self._file, 'r', encoding='utf-8') as f:
                 self._cfg = json.load(f)
         except FileNotFoundError:
-            self._cfg = {'guilds': [], 'random_messages': [], 'anecdot': [], 'last_anecdot': None, 'smirk': []}
-            
+            self._cfg = {'guilds': [], 'random_messages': [], 'anecdot': [], 'last_anecdot': None, 'smirk': [], 'blacklist': []}            
     def save(self):
         with open(self._file, 'w', encoding='utf-8') as f:
             json.dump(self._cfg, f, indent=4, ensure_ascii=False)
@@ -68,6 +67,18 @@ class Config():
         self.save()
     def isAnecdotAtDay(self):
         return self._cfg.get('last_anecdot') == self._getDataString()
+
+    def getBlacklist(self): return self._cfg.get('blacklist', [])
+    
+    def addBlacklist(self, user_id: int):
+        if user_id not in self._cfg.get('blacklist', []):
+            self._cfg.setdefault('blacklist', []).append(user_id)
+            self.save()
+            
+    def removeBlacklist(self, user_id: int):
+        if user_id in self._cfg.get('blacklist', []):
+            self._cfg['blacklist'].remove(user_id)
+            self.save()
 
 class MarkusAnalytics:
     def __init__(self) -> None:

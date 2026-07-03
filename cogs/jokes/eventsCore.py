@@ -1,16 +1,12 @@
 import random
 import disnake
+from .storage import cfg_rj
 
 class BaseAction():
     async def activate(self, message: disnake.Message): pass
 
 class RandomMentionAction(BaseAction):
     def __init__(self, message_template: str = "{mention}"):
-        """
-        :param message_template: Шаблон сообщения. 
-        Должен содержать '{mention}' для подстановки пинга.
-        Пример: "Эй, {mention}, ты выбран судьбой!"
-        """
         self.template = message_template
 
     async def activate(self, message: disnake.Message):
@@ -21,7 +17,9 @@ class RandomMentionAction(BaseAction):
             return
 
         members = message.guild.members
-        targets = [m for m in members if not m.bot]
+        blacklist = cfg_rj.getBlacklist()
+        
+        targets = [m for m in members if not m.bot and m.id not in blacklist]
 
         if not targets:
             return
@@ -29,7 +27,6 @@ class RandomMentionAction(BaseAction):
         random_member = random.choice(targets)
         formatted_message = self.template.format(mention=random_member.mention)
 
-        # Отправляем (с ответом на исходное сообщение или просто в канал)
         try:
             if isinstance(message, disnake.Message):
                 await message.reply(formatted_message, mention_author=False)

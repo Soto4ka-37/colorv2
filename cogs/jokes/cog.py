@@ -57,12 +57,12 @@ class RejactirovanieCog(commands.Cog):
         
         for msg, chance in messages:
             event = Event()
-            event.addAction(RandomMentionAction("{mention} о приве"))
+            event.addAction(MessageAction(msg))
             em.addEvent(event, chance)
 
-        # Случайный пинг
         event = Event()
-        event.addAction(MessageAction(msg))
+        event.addAction(RandomMentionAction("{mention} о приве"))
+
         em.addEvent(event, chance)
 
         # Фоновые сообщения
@@ -192,3 +192,25 @@ class RejactirovanieCog(commands.Cog):
             await original.reply(fix_layout(text))
         else:
             await ctx.reply(fix_layout(text))
+
+    @commands.is_owner()
+    @commands.command('чс')
+    async def blacklist_toggle(self, ctx: commands.Context, member: disnake.Member):
+        user_id = member.id
+        
+        if user_id not in cfg_rj.getBlacklist():
+            cfg_rj.addBlacklist(user_id)
+            await ctx.send(
+                embed=disnake.Embed(
+                    description=f'{emoji.CHECKMARK} Пользователь {member.mention} добавлен в черный список. Бот больше не будет упоминать его случайно.', 
+                    color=cfg.MAIN_COLOR
+                )
+            )
+        else:
+            cfg_rj.removeBlacklist(user_id)
+            await ctx.send(
+                embed=disnake.Embed(
+                    description=f'{emoji.CROSS} Пользователь {member.mention} удален из черного списка. Пусть ждет внезапных упоминаний!', 
+                    color=cfg.MAIN_COLOR
+                )
+            )
