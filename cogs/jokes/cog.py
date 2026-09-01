@@ -202,7 +202,7 @@ class RejactirovanieCog(commands.Cog):
             cfg_rj.addBlacklist(user_id)
             await ctx.send(
                 embed=disnake.Embed(
-                    description=f'{emoji.CHECKMARK} Пользователь {member.mention} добавлен в черный список. Бот больше не будет упоминать его случайно.', 
+                    description=f'{emoji.CHECKMARK} Участник {member.mention} добавлен в черный список упоминаний', 
                     color=cfg.MAIN_COLOR
                 )
             )
@@ -210,7 +210,7 @@ class RejactirovanieCog(commands.Cog):
             cfg_rj.removeBlacklist(user_id)
             await ctx.send(
                 embed=disnake.Embed(
-                    description=f'{emoji.CROSS} Пользователь {member.mention} удален из черного списка. Пусть ждет внезапных упоминаний!', 
+                    description=f'{emoji.CROSS} Участник {member.mention} удален из черного списка упоминаний', 
                     color=cfg.MAIN_COLOR
                 )
             )
