@@ -178,7 +178,7 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
             await ui.edit(embed=disnake.Embed(description=f'{emoji.LOADING} Изучаю цвета...', color=cfg.MAIN_COLOR))
             colors = await getDominantColors(member, 5)
             color = await choiseAndAcceptColor(ui, ctx.author, colors)
-            
+            member = ctx.author
             if color is None:
                 return await sendTimeout(ui)
             elif color is False:

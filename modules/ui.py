@@ -208,6 +208,7 @@ class ConfirmView(disnake.ui.View):
     async def confirm(self, button: disnake.ui.Button, inter: disnake.Interaction):
         if inter.author.id != self.ui.owner.id:
             await sendNotYour(self.ui, inter)
+            return
 
         self.value = True
         self._event.set()
@@ -218,6 +219,7 @@ class ConfirmView(disnake.ui.View):
     async def cancel(self, button: disnake.ui.Button, inter: disnake.Interaction):
         if inter.author.id != self.ui.owner.id:
             await sendNotYour(self.ui, inter)
+            return
 
         self.value = False
         self._event.set()

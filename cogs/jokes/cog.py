@@ -173,7 +173,7 @@ class RejactirovanieCog(commands.Cog):
         )
     
     # Переводит с языка неправильной раскладки
-    @commands.command('даун')
+    @commands.command('даун', aliases=["lfey"])
     async def translate_layout(self, ctx: commands.Context, *, text: str = None):
         def fix_layout(source_text: str) -> str:
             eng_chars = "qwertyuiop[]asdfghjkl;'zxcvbnm,./QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>?`~@#$^&"
