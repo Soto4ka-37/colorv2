@@ -5,7 +5,8 @@ from modules.color import Color
 DEFAULT_CONFIG = {
     "MAIN_COLOR": "#ffffff",
     "ERROR_COLOR": "#f44336",
-    "FONT_PATH": "font.ttf",
+    "COLOR_FONT_PATH": "font.ttf",
+    "DISCORD_FONT_PATH": "Inter.ttf",
     "DB_PATH": "db_v5.sqlite",
     "OWNER": 747936027049721946,
     "TOKEN": ""
@@ -35,7 +36,9 @@ class Config:
         self._emojis: dict = self._data.get("EMOJIS", {})
         self.MAIN_COLOR = Color(self._data.get("MAIN_COLOR", "#FFFFFF")).disnakeColor
         self.ERROR_COLOR = Color(self._data.get("ERROR_COLOR", "#FF0000")).disnakeColor
-        self.FONT_PATH = self._data.get("FONT_PATH")
+        self.COLOR_FONT_PATH = self._data.get("COLOR_FONT_PATH", self._data.get("FONT_PATH", "font.ttf"))
+        self.DISCORD_FONT_PATH = self._data.get("DISCORD_FONT_PATH", "Inter.ttf")
+        self.FONT_PATH = self.COLOR_FONT_PATH
         self.DB_PATH = self._data.get("DB_PATH", "db.sqlite")
         self.OWNER = self._data.get("OWNER", None)
         self.__token = self._data.get("TOKEN")

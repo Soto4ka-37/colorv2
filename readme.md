@@ -23,7 +23,8 @@
 {
     "MAIN_COLOR": "#ffffff", 
     "ERROR_COLOR": "#f44336",
-    "FONT_PATH": "font.ttf",
+    "COLOR_FONT_PATH": "font.ttf",
+    "DISCORD_FONT_PATH": "Inter.ttf",
     "DB_PATH": "db_v5.sqlite",
     "OWNER": 747936027049721946,
     "TOKEN": "ТОКЕН ВАШЕГО БОТА"

@@ -1,26 +1,31 @@
 import disnake
 from disnake.ext import commands
-from modules.color import Color
+from modules.color import Color, ColorFormateException
+from modules.colorNames import findByNamePrefix
 from .core import processColorUniversal, processColorUserMessageCommand
 
 async def autocompleteCheckColorValid(inter, string: str) -> list[str]:
     try:
         color = Color(string)
         return [color.hex]
-    except:
+    except ColorFormateException:
+        # Не HEX — пробуем название цвета ("красный", "sky blue", ...)
+        matches = findByNamePrefix(string)
+        return matches if matches else ['Неверный формат']
+    except Exception:
         return ['Неверный формат']
 
 class ColorCommandsCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
     
-    @commands.cooldown(1, 1, commands.BucketType.user)
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @commands.guild_only()
     @commands.command(name='цвет', aliases=['color', 'colour'])
     async def color_ctx(self, ctx: commands.Context, hex_color: str = None, member: disnake.Member = None):
         await processColorUniversal(self.bot, ctx, hex_color, member)
 
-    @commands.cooldown(1, 1, commands.BucketType.user)
+    @commands.cooldown(1, 3, commands.BucketType.user)
     @commands.guild_only()
     @commands.slash_command(name=disnake.Localized('color', key='COLOR_NAME'))
     async def color_inter(self, inter: disnake.ApplicationCommandInteraction):

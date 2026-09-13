@@ -4,68 +4,63 @@ from typing import Literal
 from disnake.ext import commands
 
 from modules.ui import UniversalUiMessage, ConfirmView, cd
-from modules.color import randomColor, Color
+from modules.color import randomColor, Color, ColorFormateException
+from modules.colorNames import findByName
 from modules.config import cfg, emoji
 from modules.database import colorTable
 from cogs.settingsCommand import checkMemberAccess
 
 from .roles import checkBotPermissions, generateRole, removeUserRoles, moveRole
-from .images import generateColorImage, getDominantColors, generateFiveColorsImage
+from .images import generateColorPreview, generateColorSwatch, getDominantColors, generateFiveColorsImage
 from .views import ColorChoiseView
 
 async def sendHelp(ui: UniversalUiMessage) -> None:
-    '''Справка по использованию команды color'''
+    '''Справка по использованию команд бота'''
     embed = disnake.Embed(
-        description=(            
-            f"# {emoji.HELP} Справка по использованию бота\n"
-            'Поля помеченные `[*]` являются обязательными. Использовать цель могут только участники с правом `manage_roles`.\n'
-            
-            f'### {emoji.PAINT} Смена цвета\n'
-            'Устанавливает указанный цвет, в формате `HEX`\n'
-            'Команды: </color create:1327037046778364026> или `!цвет` или `!color` (`!colour`)\n'
-            'Поля: `[*HEX]`, `[@цель]`\n'
-            
-            f'### {emoji.DICE} Случайный цвет\n'
-            'Генерирует и устанавливает случайный цвет\n'
-            'Команды: </color random:1327037046778364026> или `!цвет рандом` или `!color random`\n'
-            'Поля: `[@цель]`\n'
+        description=(
+            f"## {emoji.HELP} Справка по командам бота\n"
+            "> Управление персональными цветами ролей на сервере.\n"
+            "-# Обозначения: `<обязательно>`, `[опционально]`. Указывать `@цель` могут только с правом `Управление ролями`.\n\n"
 
-            f'### {emoji.LOUPE} Анализ аватара\n'
-            'Предлагает цвета на основе аватарки\n'
-            'Команды: </color avatar:1327037046778364026> или `!цвет аватар`\n'
-            'Поля: `[@источник]`\n'
+            f"### {emoji.PAINT} Создание цвета\n"
+            "Устанавливает цвет ника по названию или HEX-коду. Палитру можно подобрать на [сайте](https://soto4ka37.ru/tools/color).\n"
+            "> </color create:1327037046778364026> `<HEX / имя>` `[@цель]`\n"
+            "-# Префиксы: `!цвет <код>`, `!color`, `!colour`\n\n"
 
-            f'### {emoji.SHIELD} Восстановление цвета\n'
-            'Пересоздаёт ваш текущий цвет\n'
-            'Команды: </color repair:1327037046778364026> или `!цвет починить`\n'
-            'Поля: `[@цель]`\n'
+            f"### {emoji.DICE} Случайный цвет\n"
+            "Генерирует и применяет случайный оттенок.\n"
+            "> </color random:1327037046778364026> `[@цель]`\n"
+            "-# Префиксы: `!цвет рандом`, `!color random`\n\n"
 
-            f'### {emoji.HAMMER} Сброс цвета\n'
-            'Удаляет текущий цвет\n'
-            'Команды: </color reset:1327037046778364026> или `!цвет -` или `!цвет сброс` или `!color reset`\n'
-            'Поля: `[@цель]`\n'
+            f"### {emoji.LOUPE} Анализ аватара\n"
+            "Подбирает палитру подходящих цветов на основе вашей или чужой аватарки.\n"
+            "> </color avatar:1327037046778364026> `[@источник]`\n"
+            "-# Префикс: `!цвет аватар`\n\n"
 
-            f'### {emoji.CHAT} Взаимодействия\n'
-            'ПКМ по пользователю -> Приложения:\n'
-            '- Скопировать цвет роли\n'
-            '- Скопировать цвет аватара\n'
+            f"### {emoji.SHIELD} Восстановление роли\n"
+            "Пересоздаёт роль цвета, если она сбилась или пропала из-за настроек сервера.\n"
+            "> </color repair:1327037046778364026> `[@цель]`\n"
+            "-# Префикс: `!цвет починить`\n\n"
 
-            f'### {emoji.INFO} О формате HEX\n'
-            'Формат: `#RRGGBB` (Например: `#FFA500` или `ff0000`)\n'
-            '[Выбрать цвет с помощью палитры](https://csscolor.ru/)\n'
-            '[Таблица цветов](https://colorswall.com/ru/colors/xkcd)\n'
+            f"### {emoji.HAMMER} Сброс цвета\n"
+            "Удаляет созданную роль и возвращает стандартный цвет ника.\n"
+            "> </color reset:1327037046778364026> `[@цель]`\n"
+            "-# Префиксы: `!цвет сброс`, `!цвет -`, `!color reset`\n\n"
 
-            f'### {emoji.CLOCK} Ограничения\n'
-            '- Один участник может менять свой цвет не чаще, чем раз в 10 секунд\n'
-            
-            f'# {emoji.GEAR} Настройки\n'
-            f'Использовать эти команды могут участники с правом `manage_roles`.\n'
-            
-            f'### {emoji.KEY} Белый список\n'
-            'По умолчанию **отключён**, чтобы включить нужно добавить хотя бы одну роль. Люди без ролей в белом списке не смогут использовать бота\n'
-            '- </settings access list:1414915966839820370> - список ролей в белом списке\n'
-            '- </settings access add:1425581992619278349> `[*роль]` - добавить роль в белый список\n'
-            '- </settings access remove:1425581992619278349> `[*роль]` - убрать роль из белого списка'
+            f"### {emoji.CHAT} Быстрые действия\n"
+            "Кликните **ПКМ по участнику** (или зажмите на телефоне) → **Приложения**:\n"
+            "- Скопировать цвет роли\n"
+            "- Скопировать цвет аватара\n\n"
+
+            f"## {emoji.GEAR} Настройки доступа\n"
+            "> Доступно только участникам с правом `Управление ролями`.\n\n"
+            f"**{emoji.KEY} Белый список ролей**\n"
+            "По умолчанию **отключён** (бот доступен всем). Если добавить хотя бы одну роль, использовать команды смогут только её владельцы.\n"
+            "- </settings access list:1414915966839820370> — список ролей в доступе\n"
+            "- </settings access add:1425581992619278349> `<роль>` — разрешить роль\n"
+            "- </settings access remove:1425581992619278349> `<роль>` — забрать доступ у роли\n\n"
+
+            f"-# {emoji.CLOCK} Задержка: менять цвет можно не чаще одного раза в 10 секунд."
         ),
         color=cfg.MAIN_COLOR
     )
@@ -84,7 +79,7 @@ async def acceptColor(ui: UniversalUiMessage, member: disnake.Member, color: Col
         desc = f'## {emoji.PAINT} {color_name.upper()} ({percent})\nУстановить цвет для `{member.name}`?'
         
     embed = disnake.Embed(description=desc, color=color.disnakeColor)
-    embed.set_thumbnail(file=disnake.File(await generateColorImage(color), filename=f'{color.text}.webp'))
+    embed.set_image(file=disnake.File(await generateColorPreview(member, color), filename=f'preview-{color.text}.webp'))
     view = ConfirmView(ui)
     await ui.edit(embed, view)
     return await view.wait()
@@ -134,7 +129,7 @@ async def changeColor(ui: UniversalUiMessage, member: disnake.Member, color: Col
         description='\n'.join(lines),
         color=color.disnakeColor
     )
-    embed.set_thumbnail(file=disnake.File(await generateColorImage(color), filename=f'{color.text}.webp'))
+    embed.set_image(file=disnake.File(await generateColorSwatch(color), filename=f'preview-{color.text}.webp'))
     await ui.edit(embed)
 
 async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | commands.Context | UniversalUiMessage, hex_color: str, member: disnake.Member = None):
@@ -153,8 +148,6 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
             return await ui.edit(disnake.Embed(description=f'{emoji.FORBIDDEN} Команда доступна только участникам с определёнными ролями!', color=cfg.MAIN_COLOR))
             
         member = member or ctx.author
-        if member.bot:
-            return await ui.edit(disnake.Embed(description=f'{emoji.CROSS} Нельзя менять цвет ботам!', color=cfg.ERROR_COLOR))
             
         if member != ctx.author and not await bot.is_owner(ui.owner) and hex_color not in ['аватар'] and not ctx.author.guild_permissions.manage_roles:
             raise commands.MissingPermissions(['manage_roles'])
@@ -189,7 +182,13 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
             if not db_color: return await ui.edit(disnake.Embed(description="У вас нет цвета! Установить вы его можете командой </color create:1327037046778364026> или `!цвет`.", color=cfg.ERROR_COLOR))
             color = db_color.color
         else:
-            color = Color(hex_color)
+            try:
+                color = Color(hex_color)  # HEX имеет приоритет над названием
+            except ColorFormateException:
+                rgb = findByName(hex_color)
+                if rgb is None:
+                    raise  # это не HEX и не известное название цвета
+                color = Color(f'#{rgb:06x}')
             dialogResult = await acceptColor(ui, member, color)
             if dialogResult is None:
                 return await sendTimeout(ui)
@@ -197,7 +196,21 @@ async def processColorUniversal(bot: commands.Bot, ctx: disnake.Interaction | co
                 return await sendCancel(ui)
 
         if not color: return
-        
+
+        if member.bot:
+            return await ui.edit(disnake.Embed(description=f'{emoji.CROSS} Нельзя менять цвет ботам!', color=cfg.ERROR_COLOR))
+
+        if color.hex == '#000000':
+            await ui.sendChild(disnake.Embed(
+                description=(
+                    f"{emoji.WARNING} **Цвет `#000000` автоматически заменён на `#000001`**\n"
+                    "> В Discord код `#000000` считается отсутствием цвета (ник останется стандартным серым/белым). "
+                    "Установлен ближайший возможный!Ёцв оттенок."
+                ), 
+                color=cfg.ERROR_COLOR
+            ))
+            color = Color("#000001")
+
         cdwn = cd.check(ui.owner.id, cd.t.COLOR, 10)
         if cdwn:
             name, percent = await color.getName()

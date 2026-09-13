@@ -1,27 +1,26 @@
-import disnake
+# -*- coding: utf-8 -*-
+'''Класс Color: разбор HEX, свойства цвета и названия цветов (рус./англ.).
+
+Названия цветов считает модуль colorNames (KD-дерево + кэш, все таблицы
+предвычисляются при импорте — см. его докстринг). Сам поиск занимает
+микросекунды, поэтому runBlocking здесь не используется: накладные расходы
+ProcessPoolExecutor на порядки больше самого поиска. '''
+
 import random
-import numpy as np
 
-from matplotlib import colors
-from modules.runBlocking import runBlocking
+import disnake
 
-XKCD_NAMES = np.array(list(colors.XKCD_COLORS.keys()))
-XKCD_HEX = list(colors.XKCD_COLORS.values())
-
-def hexToRgbNp(hex_color: str) -> np.ndarray:
-    """Конвертация hex в RGB массив NumPy"""
-    hex_color = hex_color.lstrip('#')
-    return np.array([int(hex_color[i:i+2], 16) for i in (0, 2, 4)], dtype=np.int16)
-
-XKCD_RGB = np.array([hexToRgbNp(h) for h in XKCD_HEX], dtype=np.int16)
+from modules.colorNames import getName as _getNameOf, getBoth as _getBothOf
 
 class ColorFormateException(Exception):
     pass
 
+_WRONG_FORMAT = 'Неверный формат цвета! Используйте HEX, например #FFA500 или fafafa.'
+
 class Color:
     def __init__(self, hex_color: str | None):
         '''Класс для работы с цветами
-        hex_color: строка в формате HEX, например #FFA500 или FFA500
+        hex_color: строка в формате HEX, например #FFA500, FFA500 или #FA0
         Свойства:
         - int: цвет в формате 0xRRGGBB
         - hex: цвет в формате #RRGGBB
@@ -31,7 +30,7 @@ class Color:
         '''
 
         if hex_color is None:
-            raise ColorFormateException("Неверный формат цвета! Используйте HEX, например #FFA500 или fafafa.")
+            raise ColorFormateException(_WRONG_FORMAT)
         if isinstance(hex_color, Color):
             self.int = hex_color.int
             self.hex = hex_color.hex
@@ -40,50 +39,39 @@ class Color:
             self.disnakeColor = hex_color.disnakeColor
             return
         s = hex_color.strip().lstrip('#')
+        if len(s) == 3:
+            # CSS-сокращение: #f00 -> ff0000 (раньше int('f00', 16) молча
+            # давал тёмно-зелёный 0x000f00 вместо красного)
+            s = ''.join(ch * 2 for ch in s)
+        if len(s) != 6:
+            raise ColorFormateException(_WRONG_FORMAT)
         try:
             v = int(s, 16)
         except ValueError:
-            raise ColorFormateException("Неверный формат цвета! Используйте HEX, например #FFA500 или fafafa.")
-        if v < 0 or v > 0xFFFFFF:
-            raise ColorFormateException("Неверный формат цвета! Используйте HEX, например #FFA500 или fafafa.")
-        
+            raise ColorFormateException(_WRONG_FORMAT)
+
         self.int = v
         self.hex = f"#{v:06x}".upper()
         self.text = f"{v:06x}".upper()
         self.rgb = Color.hexToRgbTuple(self.hex)
         self.disnakeColor = disnake.Color(self.int)
-        
-    def _getName(self) -> tuple[str, str]:
-        '''Определяет название цвета по его hex-коду с помощью библиотеки matplotlib и xkcd.'''
-        rgb = self.hexToRgbNp(self.hex)
-        diff = XKCD_RGB - rgb
-        dist = np.linalg.norm(diff, axis=1)
 
-        idx = np.argmin(dist)
-        min_dist = dist[idx]
+    async def getName(self, lang: str = 'ru') -> tuple[str, str]:
+        '''Название цвета: (название, похожесть).
+        lang: 'ru' (по умолчанию) или 'en'.'''
+        return _getNameOf(self.int, lang)
 
-        similarity = max(0.0, 100.0 * (1 - min_dist / 441.67295593))
-        similarity = round(similarity, 2)
-        similarity = f'{int(similarity)}%'
-        color_name = XKCD_NAMES[idx].replace("xkcd:", "")
-        return color_name, similarity
-                
-    async def getName(self) -> tuple[str, str]:
-        '''Асинхронная обертка для определения названия цвета.'''
-        name, similarity = await runBlocking(self._getName)
-        return name, similarity
-    
+    async def getBothNames(self) -> tuple[str, str, str]:
+        '''(русское название, английское название, похожесть).'''
+        return _getBothOf(self.int)
+
     def __str__(self):
         return self.hex
-    
+
     def __repr__(self):
         return f"Color({self.hex})"
-    
-    def hexToRgbNp(self, hex_color: str) -> np.ndarray:
-        """Конвертация hex в RGB массив NumPy"""
-        hex_color = hex_color.lstrip('#')
-        return np.array([int(hex_color[i:i+2], 16) for i in (0, 2, 4)], dtype=np.int16)
-    
+
+    @staticmethod
     def hexToRgbTuple(hex_color: str) -> tuple[int, int, int]:
         """Конвертация hex в RGB кортеж"""
         hex_color = hex_color.lstrip('#')
@@ -92,3 +80,4 @@ class Color:
 def randomColor() -> Color:
     '''Генерирует случайный цвет'''
     return Color(f'#{random.randint(0, 0xFFFFFF):06x}')
+

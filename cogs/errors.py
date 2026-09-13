@@ -32,7 +32,7 @@ class Errors(commands.Cog):
         elif isinstance(error, commands.CommandInvokeError):
             error = error.original
             if isinstance(error, ColorFormateException):
-                message = 'Цвет должен быть в формате `HEX`! Воспользуйтесь командой **</color help:1327037046778364026>** для подробной информации.'
+                message = 'Неверный цвет! Укажите название цвета (Например `красный` или `sky-blue`) или укажите его в формате HEX. [Создать цвет на сайте.](https://soto4ka37.ru/tools/color)'
             elif isinstance(error, DownloadAvatarException):
                 message = str(error)
             else:
