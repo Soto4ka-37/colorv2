@@ -88,7 +88,16 @@ class RejactirovanieCog(commands.Cog):
         message = await inter.channel.send(embed=disnake.Embed(description=f'{emoji.LOADING} Жагрузка смешнявки'))
         self.last_reloll_anekdot = now
         
-        text = await anekdot.getAnekdot()
+        try:
+            text = await anekdot.getAnekdot()
+        except Exception:
+            await message.edit(
+                embed=disnake.Embed(
+                    description='❌ Не удалось загрузить смешнявку (таймаут или ошибка сети)',
+                    color=cfg.ERROR_COLOR
+                )
+            )
+            return
         embed = disnake.Embed(description=f'# Смешнявка (Внеплановая) 🤣🤣😂🤣💀🤣\n```\n{text}```', color=cfg.MAIN_COLOR)
         embed.set_footer(icon_url=(inter.author.avatar or inter.author.default_avatar).url, text=f'Ещё хотел {inter.author.display_name}')
         await message.edit(
@@ -172,23 +181,37 @@ class RejactirovanieCog(commands.Cog):
             embed=disnake.Embed(description=f'{emoji.CROSS} Ежедневные анекдоты отключены в этом канале', color=cfg.MAIN_COLOR)
         )
     
-    # Переводит с языка неправильной раскладки
-    @commands.command('даун', aliases=["lfey"])
+# Переводит с языка неправильной раскладки
+    @commands.command('даун', aliases=["lfey", "глупышка", "ukegsirf"])
     async def translate_layout(self, ctx: commands.Context, *, text: str = None):
         def fix_layout(source_text: str) -> str:
             eng_chars = "qwertyuiop[]asdfghjkl;'zxcvbnm,./QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>?`~@#$^&"
             rus_chars = "йцукенгшщзхъфывапролджэячсмитьбю.ЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ,ёЁ\"№;:?"
-            
+
+            letters_only = [ch for ch in source_text if ch.isalpha()]
+
+            if letters_only:
+                has_eng = any(ch in eng_chars for ch in letters_only)
+                has_rus = any(ch in rus_chars for ch in letters_only)
+                has_unknown = any(ch not in eng_chars and ch not in rus_chars for ch in letters_only)
+
+                if has_unknown:
+                    return "Я таких букв не знаю ты чо"
+
+                if has_rus and not has_eng:
+                    trans_table = str.maketrans(rus_chars, eng_chars)
+                    return source_text.translate(trans_table)
+
             trans_table = str.maketrans(eng_chars, rus_chars)
             return source_text.translate(trans_table)
-            
+
         if not text:
             if not ctx.message.reference:
                 return await ctx.reply('Ты даун. Ответь на сообщение или добавь текст. Мне чо переводить?')
             original = await ctx.channel.fetch_message(ctx.message.reference.message_id)
             text = original.content
             if text == "":
-                return await ctx.reply('Иди нахуй')
+                return await ctx.reply('Иди нахуй тут вообще букв нет')
             await original.reply(fix_layout(text))
         else:
             await ctx.reply(fix_layout(text))
