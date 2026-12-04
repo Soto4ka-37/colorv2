@@ -1,3 +1,17 @@
+try:
+    import winuvloop
+    winuvloop.install()
+except ImportError:
+    pass
+
+try:
+    import aiohttp
+    import zlib_ng.zlib_ng as _zng
+    if hasattr(aiohttp, "set_zlib_backend"):
+        aiohttp.set_zlib_backend(_zng)
+except ImportError:
+    pass
+
 import disnake
 from disnake.ext import commands
 from modules.config import cfg
@@ -31,8 +45,6 @@ async def prepare():
         elif item.endswith(".py"):
             bot.load_extension(f"cogs.{item[:-3]}")
 
-    bot.load_extension('jishaku')
-    
 async def shutdown():
     """Корректное завершение"""
     print('Завершение работы')

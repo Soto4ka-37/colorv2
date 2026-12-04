@@ -9,6 +9,8 @@ DEFAULT_CONFIG = {
     "DISCORD_FONT_PATH": "Inter.ttf",
     "DB_PATH": "db_v5.sqlite",
     "OWNER": 747936027049721946,
+    "ENABLE_JOKES": False,
+    "ENABLE_CORE_CONNECT": False,
     "TOKEN": ""
 }
 
@@ -41,4 +43,6 @@ class Config:
         self.FONT_PATH = self.COLOR_FONT_PATH
         self.DB_PATH = self._data.get("DB_PATH", "db.sqlite")
         self.OWNER = self._data.get("OWNER", None)
+        self.ENABLE_JOKES = bool(self._data.get("ENABLE_JOKES", False))
+        self.ENABLE_CORE_CONNECT = bool(self._data.get("ENABLE_CORE_CONNECT", False))
         self.__token = self._data.get("TOKEN")
